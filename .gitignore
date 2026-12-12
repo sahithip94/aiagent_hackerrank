@@ -1,0 +1,66 @@
+# Secrets and local configuration
+.env
+.env.*
+!**/.env.example
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+.tox/
+.nox/
+
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.pyre/
+.coverage
+.coverage.*
+htmlcov/
+
+# Packaging and build artifacts
+build/
+dist/
+*.egg-info/
+.eggs/
+wheels/
+site/
+
+# Generated submission artifacts
+output.csv
+code.zip
+chat_transcript.zip
+agent-trace.zip
+agent-trace/
+submission-stage/
+log.txt
+
+# Generated evaluation reports and scored traces
+code/evaluation/evaluation.md
+code/evaluation/usage_report.md
+code/traces/*
+!code/traces/.gitkeep
+
+# Local dataset copies: the official dataset stays external
+*.sqlite
+*.sqlite3
+
+# Runtime artifacts
+outputs/*
+!outputs/.gitkeep
+logs/*
+!logs/.gitkeep
+data/*
+!data/.gitkeep
+
+# Editors and OS files
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
