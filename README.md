@@ -102,10 +102,14 @@ required official entry point remains `code/main.py`.
 Python 3.10 or newer is expected. Dependencies are intentionally empty for now.
 
 ```powershell
-python -m venv .venv
+py -m venv .venv
 .venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
+py -m pip install --upgrade pip
 ```
+
+On this Windows machine, `python` currently resolves to the Microsoft Store
+alias, so the commands use the `py` launcher. After activation, `python` points
+to the virtual environment.
 
 Do not install solution dependencies until they are chosen and added to
 `code/requirements.txt`.
@@ -132,7 +136,7 @@ a CLI argument; it must not hardcode the machine-specific dataset path.
 The current entry point only reports that the foundation is ready:
 
 ```powershell
-python code/main.py
+py code/main.py
 ```
 
 The final scored run command will be documented in `code/README.md` after the
@@ -143,7 +147,7 @@ campaign agent is implemented.
 The placeholder smoke tests can be run with pytest when available:
 
 ```powershell
-python -m pytest code/tests
+py -m pytest code/tests
 ```
 
 Tests must eventually cover normal cases, edge cases, and adversarial inputs.

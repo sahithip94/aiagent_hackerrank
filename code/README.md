@@ -43,6 +43,9 @@ python -m venv .venv
 python -m pip install --upgrade pip
 ```
 
+On Windows, use `py` instead of `python` if the `python` command resolves to
+the Microsoft Store alias.
+
 ## Configuration
 
 Copy `.env.example` to a local `.env` and set the external dataset directory.
@@ -57,8 +60,10 @@ ORCHESTRATE_DATA_DIR=C:\path\to\hackerrank-orchestrate-december26\dataset
 The final command will be added after implementation. The expected shape is:
 
 ```powershell
-python main.py --data-dir <external-dataset-path> --output output.csv
+python main.py --data-dir path\to\dataset --output output.csv
 ```
+
+On Windows, use `py main.py` if `python` is not on PATH.
 
 The run must write one allocation record per scored request without manual CSV
 editing.
