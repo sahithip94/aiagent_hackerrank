@@ -1,183 +1,185 @@
 # Orchestrate
 
-Development checkout for the **HackerRank Orchestrate AI Agent Hackathon**
-(December 2026).
+Unified campaign-planning assistant for the **HackerRank Orchestrate**
+December 2026 challenge, *Are the Campaigns Working?* It answers
+500 scored marketing requests over 30 client campaigns and can also hold a
+natural-language conversation about them.
 
-> **Status: foundation only.** The campaign agent and evaluator are not
-> implemented. No dependencies are installed, no scored run has been executed,
-> and no `output.csv` exists yet.
+The project combines a **deterministic decision engine** (data retrieval,
+metrics, guardrails, allocation) with an **optional Gemini language layer**
+(interpretation, explanation, creative suggestions). Gemini never calculates a
+metric, allocates budget or overrides a guardrail.
 
-## Source of truth
-
-| Item | Location |
-|---|---|
-| Official repository (read-only) | `C:\Users\Lenovo\OneDrive\Desktop\hackerrank-orchestrate-december26` |
-| Snapshot commit | `44cc3a7` on `main` |
-| Development checkout | `C:\Users\Lenovo\OneDrive\Desktop\orchestrate` |
-| External dataset | `C:\Users\Lenovo\OneDrive\Desktop\hackerrank-orchestrate-december26\dataset` |
-
-The official repository is never modified. Its `AGENTS.md` is copied verbatim
-to this root, and the other instruction documents are snapshotted under
-`docs/official/`. See `docs/official/SOURCE.md` for provenance and hashes.
-
-The dataset is **not copied** into this checkout. It is supplied through
-configuration and opened read-only.
-
-## Layout
+## Architecture
 
 ```text
-orchestrate/
-├── AGENTS.md                     # verbatim official instructions
-├── log.txt                       # append-only development transcript (ignored)
-├── code/                         # exact root of code.zip
-│   ├── main.py                   # entry point placeholder
-│   ├── orchestrate/
-│   │   ├── __init__.py
-│   │   ├── agent.py
-│   │   ├── tools.py
-│   │   ├── prompts.py
-│   │   └── utils.py
-│   ├── evaluation/
-│   │   ├── __init__.py
-│   │   └── evaluate.py           # evaluator placeholder
-│   ├── traces/                   # scored agent traces (ignored contents)
-│   ├── tests/
-│   │   └── test_agent.py
-│   ├── requirements.txt          # empty until real dependencies are chosen
-│   ├── .env.example
-│   └── README.md                 # solution README shipped in code.zip
-├── data/                         # empty; dataset stays external
-│   └── .gitkeep
-├── outputs/                      # scratch and validation artifacts
-│   └── .gitkeep
-├── logs/                         # development-time logs
-│   └── .gitkeep
-├── docs/
-│   ├── official/                 # official instruction snapshots
-│   └── dataset-notes.md          # schemas and contracts, to be added
-├── agent-trace/                  # OpenCode exports (ignored)
-│   └── opencode/
-├── submission-stage/             # clean packaging area (ignored)
-├── .env                          # local values only (ignored)
-├── .env.example
-├── .gitignore
-└── README.md
+code/
+├── main.py                     unified entry point (batch / conversation / structured)
+├── orchestrate/
+│   ├── data/                   Stage 3: load, validate, index, CaseBundle
+│   ├── metrics/                Stage 4A: objective formulas, statuses, evidence audit
+│   ├── allocation/             Stage 4B: ad/scope caps, ranking, funded pairs, skips
+│   ├── plan/                   Stage 4C: final row, citations, creative, rationale
+│   ├── agent.py                batch orchestration and per-case traces
+│   ├── tools.py                read-only facade over the stages
+│   ├── utils.py                configuration, CSV/trace writing, logging
+│   └── nl/                     natural-language layer
+│       ├── discovery.py        campaign / market / reference-case discovery
+│       ├── gemini.py           schema-constrained Gemini calls
+│       ├── validator.py        independent validation of an interpretation
+│       ├── adapter.py          temporary case bundle for explicit restrictions
+│       ├── conversation.py     multi-turn state and message routing
+│       ├── references.py       human-readable references for internal IDs
+│       ├── copywriter.py       grounded creative copy generation
+│       ├── explainer.py        fact sheet and explanation validation
+│       ├── presenter.py        conversational rendering
+│       ├── offline.py          interpretation without a model call
+│       └── service.py          orchestration used by main.py
+├── evaluation/evaluate.py      independent evaluator of the generated output
+├── traces/                     scored agent traces from the final run
+└── tests/                      unit, integration, golden and evaluator tests
 ```
 
-`.git/` is intentionally omitted from the tree above.
+## Request flow
 
-The importable modules live in `code/orchestrate/` because a top-level package
-literally named `code` shadows Python's standard-library `code` module. The
-required official entry point remains `code/main.py`.
+Batch:
 
-## Submission artifact mapping
+```text
+marketing_requests.csv
+  -> DatasetStore (eager, validated, read-only)
+  -> CaseBundle per request
+  -> Stage 4A metrics + evidence audit
+  -> Stage 4B allocation (caps, guardrails, budget)
+  -> Stage 4C final row (citations, creative, comparisons, rationale)
+  -> output.csv + one JSON trace per case
+```
 
-| Artifact | Development location | Upload destination |
-|---|---|---|
-| Solution code | `code/` | Root of `code.zip` |
-| Generated plans | `output.csv` at the development root | `output.csv` |
-| Development transcript | `log.txt` | Root of `chat_transcript.zip` |
-| Coding-agent traces | `agent-trace/` | `agent-trace.zip` inside `chat_transcript.zip` |
-| Scored campaign-agent traces | `code/traces/` | Inside `code.zip` |
-| Evaluator reports | `code/evaluation/` | `evaluation/` inside `code.zip` |
+Conversation:
 
-## Module responsibilities
-
-| Path | Purpose |
-|---|---|
-| `code/main.py` | Application entry point and future CLI. Currently prints a status message only. |
-| `code/orchestrate/agent.py` | Future campaign planning orchestration. Placeholder only. |
-| `code/orchestrate/tools.py` | Future read-only retrieval and inspection tools. Placeholder only. |
-| `code/orchestrate/prompts.py` | Future system prompts and templates. Placeholder only. |
-| `code/orchestrate/utils.py` | Future configuration, structured I/O, validation, logging, and trace helpers. |
-| `code/evaluation/evaluate.py` | Future evidence, reasoning, and decision evaluator. Placeholder only. |
-| `code/traces/` | Scored runtime traces from the final 500-case run. |
-| `code/tests/` | Unit and integration tests for the solution. |
-| `docs/official/` | Read-only snapshots of the official instructions. |
-| `log.txt` | Human-readable append-only development transcript. |
-| `agent-trace/` | Coding-agent session exports for the transcript archive. |
+```text
+user text
+  -> discovery (brand -> campaign, market -> scope, latest compatible case)
+  -> Gemini interpretation (or the offline interpretation)
+  -> validator (IDs, locations, budget, objective, event, guardrail)
+  -> adapter (temporary bundle with the requested restrictions)
+  -> Stage 4A -> 4B -> 4C  (unchanged deterministic engine)
+  -> presenter / validated Gemini explanation
+  -> conversational answer
+```
 
 ## Setup
 
-Python 3.10 or newer is expected. Dependencies are intentionally empty for now.
+Python 3.10 or newer (developed on 3.14).
 
 ```powershell
 py -m venv .venv
 .venv\Scripts\Activate.ps1
-py -m pip install --upgrade pip
-```
-
-On this Windows machine, `python` currently resolves to the Microsoft Store
-alias, so the commands use the `py` launcher. After activation, `python` points
-to the virtual environment.
-
-Do not install solution dependencies until they are chosen and added to
-`code/requirements.txt`.
-
-## Configuration
-
-Copy the template and set the external dataset path locally:
-
-```powershell
+py -m pip install -r code\requirements.txt
 Copy-Item .env.example .env
 ```
 
-Then set:
+Set the dataset directory in `.env` (never commit it):
 
 ```text
 ORCHESTRATE_DATA_DIR=C:\path\to\hackerrank-orchestrate-december26\dataset
 ```
 
-`.env` is ignored by Git. The solution must read the path from configuration or
-a CLI argument; it must not hardcode the machine-specific dataset path.
+On Windows use `py` if `python` is the Microsoft Store alias.
+
+## Gemini configuration
+
+```text
+GEMINI_API_KEY=<your key>
+GEMINI_MODEL=            # optional; defaults to the constant in orchestrate/nl/gemini.py
+```
+
+Without a key the conversation still runs through the deterministic offline
+path. No key is ever hardcoded, logged or written to a trace.
 
 ## Running
 
-The current entry point only reports that the foundation is ready:
+From the repository root:
 
 ```powershell
-py code/main.py
+# Batch: all 500 scored requests -> output.csv and traces
+py code/main.py --data-dir "C:\path\to\dataset"
+
+# Interactive conversation with Gemini
+py code/main.py --conversation --data-dir "C:\path\to\dataset"
+
+# Offline conversation (no model call)
+py code/main.py --conversation --offline --data-dir "C:\path\to\dataset"
+
+# Structured interpretation from a JSON file
+py code/main.py --interpretation request.json --data-dir "C:\path\to\dataset"
+
+# Single-case free-text harness
+py code/main.py --interactive --data-dir "C:\path\to\dataset"
 ```
 
-The final scored run command will be documented in `code/README.md` after the
-campaign agent is implemented.
+Useful flags: `--source sample` (37 worked requests), `--model`,
+`--explain`, `--verbose`, `--show-usage`, `--output`, `--traces-dir`.
 
 ## Testing
 
-The placeholder smoke tests can be run with pytest when available:
-
 ```powershell
-py -m pytest code/tests
+$env:ORCHESTRATE_DATASET = "C:\path\to\dataset"
+py -m pytest code/tests -q
 ```
 
-Tests must eventually cover normal cases, edge cases, and adversarial inputs.
+Real-data tests skip cleanly when `ORCHESTRATE_DATASET` is unset. Gemini is
+mocked in every automated test; no API request is made.
 
-## Development transcript and traces
+## Evaluator
 
-- `log.txt` follows the official per-turn format and is append-only.
-- The current OpenCode session will be exported after it closes and staged under
-  `agent-trace/opencode/` for `chat_transcript.zip`.
-- Scored campaign-agent traces will be written to `code/traces/` during the
-  final run and included in `code.zip`.
+```powershell
+py code/evaluation/evaluate.py --data-dir "C:\path\to\dataset" --output output.csv
+```
 
-Chat transcripts, evaluation verdicts, usage figures, and traces must come from
-real activity. They are never fabricated or hand-edited.
+It independently re-derives metrics, caps, budget conservation and citations
+for every scored case and prints one verdict per case.
 
-## Git policy
+## Example conversation
 
-The initial baseline commit contains the tracked foundation. The following are
-ignored by design: `.env`, `log.txt`, `output.csv`, `code.zip`,
-`chat_transcript.zip`, `agent-trace.zip`, `agent-trace/`, `submission-stage/`,
-generated evaluation reports, scored traces, virtual environments, caches, and
-local dataset copies.
+```text
+> IKEA has a $500 budget for New York City. Recommend the best placement.
+I'd put $120 into IKEA's free anchoring kit ad for New York City. It has the
+strongest confirmed cost per outcome at $6.30, and its kit eligibility
+rejection rate is 9.09%, within the 12% limit.
 
-## Next steps
+$380 of your $500 stays unallocated: New York City's placement is capped at
+$120 and that cap is already fully used. A larger budget alone would not help
+unless that capacity changes.
 
-1. Inspect the dataset schemas read-only and document them.
-2. Define the input/output contract and validation rules.
-3. Implement read-only retrieval tools and test them on the sample requests.
-4. Implement the campaign agent and evaluator.
-5. Run the full 500-case evaluation, generate real reports and traces, then
-   package and verify the submission.
+> Can you improve the creative?
+Suggested ad copy
 
-No campaign agent implementation starts until explicitly requested.
+"Need a replacement wall anchor for an eligible IKEA dresser? Check your
+model, then request the free anchoring kit."
+
+Turned the ownership statement into the reader's need.
+
+Performance has not yet been verified.
+
+> Why didn't you choose the other placement?
+I chose ad_01 in New York City because it had the strongest confirmed cost per
+outcome ($6.30) while its kit eligibility rejection rate passed at 9.09%
+against the 12% limit. ad_05 also passed (9.23%) but cost $8.40 per outcome and
+the market's $120 cap was already used.
+```
+
+## Reproducibility and fallback
+
+- The engine is deterministic: no randomness, clock or network input.
+- Gemini output is validated against the records before it is shown; an
+  invalid or unavailable response falls back to the deterministic
+  explanation and interpretation.
+- The batch output is reproducible byte-for-byte from the same dataset.
+- Model calls, if enabled, are the only nondeterministic part; they never
+  change an allocation, metric or guardrail.
+
+## Submission artifacts
+
+The batch run produces `output.csv`; `code.zip` contains `code/`;
+`chat_transcript.zip` contains `log.txt` and the coding-agent trace. See
+`AGENTS.md` and `docs/official/` for the official instructions.

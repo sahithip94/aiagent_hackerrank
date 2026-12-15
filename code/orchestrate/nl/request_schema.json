@@ -1,0 +1,83 @@
+﻿{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Orchestrate Natural Language Request",
+  "description": "Structured interpretation of a user's marketing request. This schema does not authorize allocation decisions.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "campaign_id",
+    "reference_case_id",
+    "budget_usd",
+    "include_locations",
+    "exclude_locations",
+    "objective",
+    "success_event",
+    "secondary_constraint",
+    "creative_requested",
+    "comparison_requested",
+    "clarification_required",
+    "clarification_question",
+    "assumptions",
+    "source_quotes"
+  ],
+  "properties": {
+    "campaign_id": {
+      "type": ["string", "null"]
+    },
+    "reference_case_id": {
+      "type": ["string", "null"]
+    },
+    "budget_usd": {
+      "type": ["string", "null"],
+      "description": "Decimal amount represented as a string, never a float."
+    },
+    "include_locations": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "exclude_locations": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "objective": {
+      "type": ["string", "null"]
+    },
+    "success_event": {
+      "type": ["string", "null"]
+    },
+    "secondary_constraint": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["metric", "operator", "limit"],
+      "properties": {
+        "metric": { "type": "string" },
+        "operator": {
+          "type": "string",
+          "enum": ["<", "<=", "=", ">=", ">"]
+        },
+        "limit": { "type": "number" }
+      }
+    },
+    "creative_requested": {
+      "type": "boolean"
+    },
+    "comparison_requested": {
+      "type": "boolean"
+    },
+    "clarification_required": {
+      "type": "boolean"
+    },
+    "clarification_question": {
+      "type": ["string", "null"]
+    },
+    "assumptions": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "source_quotes": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Exact excerpts from the user's request supporting extracted instructions."
+    }
+  }
+}

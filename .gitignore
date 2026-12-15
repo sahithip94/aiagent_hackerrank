@@ -64,3 +64,6 @@ data/*
 *.swp
 .DS_Store
 Thumbs.db
+
+# Private transcript backup
+chat_transcript.backup.zip

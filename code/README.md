@@ -1,86 +1,99 @@
 # Orchestrate solution
 
-> **Status: foundation only.** The campaign agent and evaluator are not
-> implemented. This README will be completed with the final run command,
-> evaluator results, and reproducibility details.
+Campaign-planning assistant for the HackerRank Orchestrate December 2026
+challenge, *Are the Campaigns Working?* It produces one plan per scored
+marketing request and supports a natural-language conversation over the same
+deterministic engine.
 
-## Layout
+Gemini is used only for language: interpreting a request into a validated JSON
+shape and explaining an already-decided result. It never calculates a metric,
+allocates budget or overrides a guardrail. Without a key the project still runs
+(batch, structured input, and conversation through the offline path).
 
-```text
-code/
-├── main.py
-├── orchestrate/
-│   ├── __init__.py
-│   ├── agent.py
-│   ├── tools.py
-│   ├── prompts.py
-│   └── utils.py
-├── evaluation/
-│   ├── __init__.py
-│   ├── evaluate.py
-│   ├── evaluation.md        # generated from a real scored run
-│   └── usage_report.md      # generated from the final full run
-├── traces/                  # scored campaign-agent traces
-├── tests/
-│   └── test_agent.py
-├── requirements.txt
-├── .env.example
-└── README.md
-```
+## Prerequisites
 
-The importable modules live in `orchestrate/` because a top-level package named
-`code` would shadow Python's standard-library `code` module. `main.py` remains
-the required entry point.
+- Python 3.10+ (developed on 3.14).
+- The December kickoff dataset directory, kept outside this solution and opened
+  read-only.
+- `google-genai` and `python-dotenv` (see `requirements.txt`); the deterministic
+  engine itself uses only the standard library.
 
 ## Setup
 
-Python 3.10 or newer is expected. `requirements.txt` is intentionally empty
-until real dependencies are chosen.
-
 ```powershell
-python -m venv .venv
+py -m venv .venv
 .venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
+py -m pip install -r code\requirements.txt
+Copy-Item .env.example .env
 ```
 
-On Windows, use `py` instead of `python` if the `python` command resolves to
-the Microsoft Store alias.
+Set `ORCHESTRATE_DATA_DIR`, and optionally `GEMINI_API_KEY` / `GEMINI_MODEL`,
+in `.env` (never commit it) or pass `--data-dir` on the command line.
 
-## Configuration
+## Commands
 
-Copy `.env.example` to a local `.env` and set the external dataset directory.
-Do not put a populated `.env` in the submission archive.
-
-```text
-ORCHESTRATE_DATA_DIR=C:\path\to\hackerrank-orchestrate-december26\dataset
-```
-
-## Planned run
-
-The final command will be added after implementation. The expected shape is:
+Run from the repository root:
 
 ```powershell
-python main.py --data-dir path\to\dataset --output output.csv
+# Batch: 500 scored requests -> output.csv + traces
+py code/main.py --data-dir "C:\path\to\dataset"
+
+# Sample batch (37 worked requests)
+py code/main.py --data-dir "C:\path\to\dataset" --source sample --output outputs\sample_output.csv
+
+# Conversation with Gemini
+py code/main.py --conversation --data-dir "C:\path\to\dataset"
+
+# Conversation without any model call
+py code/main.py --conversation --offline --data-dir "C:\path\to\dataset"
+
+# Structured interpretation
+py code/main.py --interpretation request.json --data-dir "C:\path\to\dataset"
+
+# Evaluator
+py code/evaluation/evaluate.py --data-dir "C:\path\to\dataset" --output output.csv
+
+# Tests
+$env:ORCHESTRATE_DATASET = "C:\path\to\dataset"
+py -m pytest code/tests -q
 ```
 
-On Windows, use `py main.py` if `python` is not on PATH.
+From an extracted `code.zip` (the archive root is the contents of `code/`),
+use `py main.py ...` with the same flags.
 
-The run must write one allocation record per scored request without manual CSV
-editing.
+## Architecture
 
-## Evaluator
+| Package | Responsibility |
+| --- | --- |
+| `orchestrate.data` | Stage 3: eager load, integrity checks, indexes, `CaseBundle`. |
+| `orchestrate.metrics` | Stage 4A: objective formulas, statuses, snapshot audit. |
+| `orchestrate.allocation` | Stage 4B: ad and scope caps, ranking, funded pairs, skip reasons. |
+| `orchestrate.plan` | Stage 4C: final row, citations, creative, comparisons, rationale. |
+| `orchestrate.nl` | Natural-language layer: discovery, Gemini, validation, adaptation, conversation, references, copywriting, explanation and presentation. |
+| `orchestrate.agent` | Batch orchestration and per-case traces. |
+| `orchestrate.utils` | Configuration, CSV/trace writing, logging. |
+| `evaluation.evaluate` | Independent evaluator. |
 
-`evaluation/evaluate.py` will check evidence retrieval, reasoning, and final
-decisions. `evaluation/evaluation.md` and `evaluation/usage_report.md` will be
-generated only from the final real run.
+Money is always `Decimal`. The dataset is never copied into the solution.
 
-## Traces
+## How comparisons are used
 
-Scored campaign-agent traces will be written under `traces/` and included in
-`code.zip`. Coding-agent session traces are separate and belong in
-`chat_transcript.zip`, not in this archive.
+Stage 4A qualifies each A/B group (owned by the case, at cutoff, client-only,
+settled arms) without selecting a winner. Stage 4C reports analyzed findings
+with per-arm numbers, and proposes one test when the request asks for it. The
+allocation never uses A/B results.
+
+## How the evaluator reviews decisions
+
+`evaluation/evaluate.py` re-implements candidate selection, snapshot selection,
+metric arithmetic, caps, budget conservation and guardrail checks from the raw
+records (it never calls the decision code). Each case gets a verdict with the
+relevant steps marked `official` or `additional`.
 
 ## Reproducibility
 
-The completed README will document pinned dependencies, model identifiers,
-deterministic settings, caching, costs, and any remaining nondeterminism.
+The deterministic engine has no randomness, clock or network input, and the
+batch output is reproducible byte-for-byte. Gemini responses are validated
+against the records; invalid or unavailable responses fall back to the
+deterministic path. Model calls, when enabled, are the only nondeterministic
+part and never change an allocation.
